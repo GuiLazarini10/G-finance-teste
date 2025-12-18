@@ -1,0 +1,115 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum StatusConta {
+  PENDENTE
+  PAGO
+}
+
+model Empresa {
+  id        Int       @id @default(autoincrement())
+  nome      String
+  filiais   Filial[]
+  usuarios  Usuario[]
+  produtos  Produto[]
+  vendas    Venda[]
+  contas    ContaReceber[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model Filial {
+  id         Int             @id @default(autoincrement())
+  nome       String
+  empresaId  Int
+  empresa    Empresa         @relation(fields: [empresaId], references: [id])
+  produtos   Produto[]
+  vendas     Venda[]
+  contas     ContaReceber[]
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+
+  @@index([empresaId])
+}
+
+model Usuario {
+  id           Int       @id @default(autoincrement())
+  nome         String
+  email        String    @unique
+  passwordHash String
+  empresaId    Int
+  empresa      Empresa   @relation(fields: [empresaId], references: [id])
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([empresaId])
+}
+
+model Produto {
+  id            Int       @id @default(autoincrement())
+  nome          String
+  preco_custo   Decimal   @db.Decimal(10, 2)
+  preco_venda   Decimal   @db.Decimal(10, 2)
+  saldo_estoque Int       @default(0)
+  empresaId     Int
+  filialId      Int
+  empresa       Empresa   @relation(fields: [empresaId], references: [id])
+  filial        Filial    @relation(fields: [filialId], references: [id])
+  itens         ItemVenda[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([empresaId, filialId])
+}
+
+model Venda {
+  id        Int            @id @default(autoincrement())
+  empresaId Int
+  filialId  Int
+  total     Decimal        @db.Decimal(10, 2)
+  empresa   Empresa        @relation(fields: [empresaId], references: [id])
+  filial    Filial         @relation(fields: [filialId], references: [id])
+  itens     ItemVenda[]
+  conta     ContaReceber?
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  @@index([empresaId, filialId])
+}
+
+model ItemVenda {
+  id            Int      @id @default(autoincrement())
+  vendaId       Int
+  produtoId     Int
+  quantidade    Int
+  preco_unitario Decimal  @db.Decimal(10, 2)
+  total         Decimal   @db.Decimal(10, 2)
+  empresaId     Int
+  filialId      Int
+  venda         Venda    @relation(fields: [vendaId], references: [id])
+  produto       Produto  @relation(fields: [produtoId], references: [id])
+
+  @@index([empresaId, filialId])
+}
+
+model ContaReceber {
+  id         Int          @id @default(autoincrement())
+  vendaId    Int          @unique
+  empresaId  Int
+  filialId   Int
+  valor      Decimal      @db.Decimal(10, 2)
+  status     StatusConta
+  venda      Venda        @relation(fields: [vendaId], references: [id])
+  empresa    Empresa      @relation(fields: [empresaId], references: [id])
+  filial     Filial       @relation(fields: [filialId], references: [id])
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  @@index([empresaId, filialId])
+}

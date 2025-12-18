@@ -1,0 +1,7 @@
+Push-Location "$PSScriptRoot"
+try {
+  docker compose down
+  docker compose up -d
+} finally {
+  Pop-Location
+}
